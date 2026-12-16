@@ -7,7 +7,6 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.example.musicplayer.data.SongRepository
 import com.example.musicplayer.model.Song
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
@@ -22,10 +21,12 @@ class PlayerManager(context: Context) {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     var controller: MediaController? = null
         private set
-
     private var sleepTimerJob: Job? = null
+    var songs: List<Song> = emptyList()
+        private set
 
-    fun init(onReady: () -> Unit) {
+    fun init(songs: List<Song>, onReady: () -> Unit) {
+        this.songs = songs
         val token = SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
         controllerFuture = MediaController.Builder(appContext, token).buildAsync()
         controllerFuture?.addListener({
@@ -36,7 +37,7 @@ class PlayerManager(context: Context) {
     }
 
     private fun loadSongs() {
-        val items = SongRepository.songs.map { song ->
+        val items = songs.map { song ->
             MediaItem.Builder()
                 .setMediaId(song.id)
                 .setUri(song.audioUrl)
@@ -62,10 +63,15 @@ class PlayerManager(context: Context) {
     fun next() = controller?.seekToNextMediaItem()
     fun prev() = controller?.seekToPreviousMediaItem()
 
+    fun playAt(index: Int) {
+        controller?.seekTo(index, 0)
+        controller?.play()
+    }
+
     fun currentSong(): Song? {
         val c = controller ?: return null
         val id = c.currentMediaItem?.mediaId ?: return null
-        return SongRepository.songs.find { it.id == id }
+        return songs.find { it.id == id }
     }
 
     fun addListener(listener: Player.Listener) {
