@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,6 +26,8 @@ import com.example.musicplayer.data.LyricsRepository
 import com.example.musicplayer.data.SongRepository
 import com.example.musicplayer.model.Song
 import com.example.musicplayer.ui.theme.MusicPlayerTheme
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 
 class MainActivity : ComponentActivity() {
 
@@ -65,11 +68,11 @@ fun MusicApp(playerManager: PlayerManager) {
     var showSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        playerManager.addListener(object : androidx.media3.common.Player.Listener {
+        playerManager.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
             }
-            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 currentSong = playerManager.currentSong()
             }
         })
@@ -188,10 +191,9 @@ fun MusicApp(playerManager: PlayerManager) {
                             )
                         },
                         modifier = Modifier.clickable {
-                            playerManager.controller?.seekTo(
-                                SongRepository.songs.indexOf(song), 0
-                            )
-                            playerManager.playPause()
+                            val index = SongRepository.songs.indexOf(song)
+                            playerManager.controller?.seekTo(index, 0)
+                            playerManager.controller?.play()
                         }
                     )
                 }
